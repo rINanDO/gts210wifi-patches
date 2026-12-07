@@ -13,6 +13,7 @@
 PATCHED_REPOS=(
     "art                              android_art"
     "bionic                           android_bionic"
+    "bootable/recovery                android_bootable_recovery"
     "build/make                       android_build"
     "build/soong                      android_build_soong"
     "device/lineage/sepolicy          android_device_lineage_sepolicy"

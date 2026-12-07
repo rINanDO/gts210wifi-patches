@@ -43,6 +43,44 @@ Your build will be put (after many hours) in:
 
 `~/android/system/out/target/product/gts210wifi`
 
+## Publishing a build as an OTA update
+
+The Updater app in Settings → System → System updates reads its list of
+builds from `ota/gts210wifi.json` in this repository (the
+`lineage.updater.uri` property in `device/samsung/gts210wifi`). It offers a
+build when its `type` matches the installed one (`UNOFFICIAL`) and its
+`datetime` is newer than the installed build's `ro.build.date.utc`. It
+downloads the zip and reboots into recovery, which installs it.
+
+To publish a build, add its entry to the [changelog](#changelog) first, then:
+
+```bash
+patches/gts210wifi-patches/LOS-23.2/ota/publish-ota.py \
+    out/target/product/gts210wifi/lineage-23.2-<date>-UNOFFICIAL-gts210wifi.zip
+```
+
+The script creates the GitHub release `lineage-23.2-<date>`, uploads the
+zip, adds the build to `ota/gts210wifi.json`, and commits and pushes that
+file to `main`. The push includes any other local commits. `--dry-run` shows
+what it would do. It takes the GitHub token from git's credential store.
+
+- The release notes list the changelog entries of all builds since the
+  previous release, grouped by topic (the text before the first colon of
+  each entry, like `Kernel`). A file `ota/notes/<date>.md` replaces that
+  list. The first release uses `ota/notes/first-release.md` and needs no
+  changelog entry.
+- LineageOS versions stay apart: each has its own `ota/gts210wifi.json`, the
+  release tags contain the version, and the Updater's changelog and
+  downloads links show only the 23.2 releases. Once a newer version has a
+  release, 23.2 releases no longer get GitHub's "Latest" badge. Another
+  version's device tree needs its own `lineage.updater.uri` and links.
+- A second build of the same day replaces the zip in its release.
+- It refuses a zip whose build date doesn't match its name: the older zip
+  names in `out/` can be hard links to the newest build.
+- Builds without the `lineage.updater.uri` property ask LineageOS's own
+  server, which has no builds for this tablet. The first build with it has
+  to be installed by hand.
+
 ## Cleaning up
 
 To return the tree to plain LineageOS 23.2, without any local manifest or
@@ -158,6 +196,11 @@ it back, grouped here by problem rather than by repository.
     asking the sensor service. For a sensor the tablet lacks, the service
     replies with an error message, and in `gpsd`, which also loads the old
     `libutils-v32`, reading that message crashed it every minute.
+- **OTA updates in TWRP** (`bootable_recovery`): the Updater passes the
+  package to recovery only through the misc partition (`OTA` on this
+  tablet). A TWRP that doesn't use that partition would boot and install
+  nothing. uncrypt also writes the arguments to `/cache/recovery/command`,
+  which TWRP reads.
 - **Stability and build fixes** (`frameworks_base`, `frameworks_av`,
   `frameworks_native`, `system_core`, `system_memory_lmkd`, `build_make`,
   `hardware_lineage_interfaces`):
@@ -211,6 +254,11 @@ instead of with patches. They come with `repo sync` and need no
   "Missing permission definition for permission
   android.permission.RANGING". gts2-common now mounts a tmpfs on
   `/metadata` early in boot.
+- **OTA updates** (`device/samsung/gts210wifi`, `device/samsung/gts2-common`):
+  the Updater reads its builds from this repository, and its changelog and
+  downloads links open the GitHub releases. The `OTA` partition is labeled
+  `misc_block_device`; without that, SELinux keeps uncrypt from passing the
+  update to recovery.
 - **adb** (`kernel/samsung/universal5433`): adb stayed "offline", because
   adbd only does asynchronous USB I/O and this kernel's FunctionFS didn't
   support it. FunctionFS AIO is backported from Linux 3.16.
@@ -228,3 +276,10 @@ instead of with patches. They come with `repo sync` and need no
   free swap it now ignores the file cache, so cached apps are killed
   instead (`/sys/module/lowmemorykiller/parameters/swap_free_low_percent`,
   0 disables it).
+
+## Changelog
+
+`publish-ota.py` makes the release notes from this section. Add an entry per
+build, newest first, with a `### YYYYMMDD (D Month YYYY)` heading and
+`- Topic: text` bullets. It starts with the first build after the first OTA
+release.
