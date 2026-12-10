@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "datetime": 1796934503,
+    "type": "UNOFFICIAL",
+    "version": "24.0",
+    "files": [
+      {
+        "filename": "lineage-24.0-20261210-UNOFFICIAL-gts210wifi.zip",
+        "os_patch_level": "2026-12-01",
+        "os_sdk_level": 37,
+        "ota_property_files": "metadata:69:343,metadata.pb:480:242",
+        "sha256": "854ff9967c197f0fe63731e2599ead8d0cee8540c3a9bf8c7e5d7cb585764cb1",
+        "size": 813717629,
+        "url": "https://github.com/rINanDO/gts210wifi-patches/releases/download/lineage-24.0-20261210/lineage-24.0-20261210-UNOFFICIAL-gts210wifi.zip"
+      }
+    ]
+  }
+]
