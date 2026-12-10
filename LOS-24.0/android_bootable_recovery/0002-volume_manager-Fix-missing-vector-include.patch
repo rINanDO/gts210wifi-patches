@@ -1,7 +1,7 @@
-From 31e0e112bae3be164665028aafb9cb2c445dbee9 Mon Sep 17 00:00:00 2001
+From dcabb3fe7d2189163da915c7996554609f7a6f8c Mon Sep 17 00:00:00 2001
 From: Dominggoes Isakh <drjisakh@gmail.com>
 Date: Thu, 8 Oct 2026 17:04:53 +0200
-Subject: [PATCH 2/2] volume_manager: Fix missing <vector> include
+Subject: [PATCH 2/3] volume_manager: Fix missing <vector> include
 
 VolumeManager.h uses std::vector in its VolumeWatcher interface and
 elsewhere but never included <vector> directly. Without it,
