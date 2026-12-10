@@ -43,6 +43,54 @@ Your build will be put (after many hours) in:
 
 `~/android/system/out/target/product/gts210wifi`
 
+## Publishing a build as an OTA update
+
+The Updater app in Settings → System → System updates reads its list of
+builds from `ota/gts210wifi.json` in this repository (the
+`updater_server_url` string in the Updater overlay of
+`device/samsung/gts210wifi`; the `lineage.updater.uri` property can't hold
+the URL, as property values are limited to 91 bytes). It offers a build
+when its `type` matches the installed one (`UNOFFICIAL`) and its
+`datetime` is newer than the installed build's `ro.build.date.utc`. It
+downloads the zip and reboots into recovery, which installs it.
+
+To publish a build, add its entry to [CHANGELOG.md](CHANGELOG.md) first,
+then:
+
+```bash
+patches/gts210wifi-patches/LOS-24.0/ota/publish-ota.py \
+    out/target/product/gts210wifi/lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip
+```
+
+The script creates the GitHub release `lineage-24.0-<date>` and uploads
+the zip. The release notes list the changelog entries of all builds since
+the previous release, grouped by topic (the word before the colon that
+starts each entry, like `Audio`), followed by an install note and the
+zip's sha256. A file `ota/notes/<date>.md` replaces the list for that
+release; the first release uses one to summarize the whole port. The
+script then adds the build to `ota/gts210wifi.json` and commits and
+pushes that file. A second build of the same day replaces the zip in its
+release. It refuses a zip whose build date doesn't match its name: the
+older zip names in `out/` are hard links to the newest build. `--dry-run`
+shows what it would do. It takes the GitHub token from git's credential
+store.
+
+Notes:
+
+- Builds without this URL ask LineageOS's own server, which doesn't know
+  this tablet. The first build with it has to be installed by hand in
+  TWRP.
+- "Recent changes" in the Updater opens [CHANGELOG.md](CHANGELOG.md) and
+  "View downloads" the latest release (an overlay in
+  `device/samsung/gts210wifi`).
+- `android_bootable_recovery` 0003 makes uncrypt also write the recovery
+  arguments to `/cache/recovery/command`, so a TWRP that doesn't read the
+  misc partition still installs the downloaded update.
+- `android_vendor_lineage` 0003 lets a ROM update keep Google apps and
+  other `addon.d` add-ons when TWRP has no `/product` folder (recoveries
+  older than Android 10). The backup script looked for the LineageOS
+  version there and skipped the backup.
+
 ## Cleaning up
 
 To return the tree to plain LineageOS 24.0, without any local manifest or
@@ -205,6 +253,10 @@ it back, grouped here by problem rather than by repository.
   - fast reboot on legacy devices too;
   - reverts of the SurfaceFlinger fuzzer removal and of SurfaceFlinger's
     string-free permission check (with a build fix for the latter).
+
+## Changelog
+
+The changes and fixes in each build are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Fixes in the device and kernel repos
 
