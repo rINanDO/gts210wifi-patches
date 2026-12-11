@@ -5,6 +5,35 @@ after its zip, `lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip`; the builds
 are on the [releases page](https://github.com/rINanDO/gts210wifi-patches/releases).
 How the port works and how to build it is in the [README](README.md).
 
+### 20261211 (11 December 2026)
+
+- GApps: `gts210wifi-mindthegapps-installer.zip` is new in the release.
+  It installs MindTheGapps from TWRP 3.7.0, which MindTheGapps' own
+  installer can't do on this tablet, and installs Google Play services as
+  a normal system app, because the tablet's kernel can't load it in the
+  form MindTheGapps ships it. Google's setup wizard now finishes. The
+  README's Google apps section explains how to install it.
+- System: no more soft reboots with Google apps installed. The system
+  process ran out of address space and crashed when it built a large app
+  list; the Java heap reserves half as much now.
+- Network: Doze, App Standby, background restrictions and LineageOS's
+  per-app network switch cut off apps' network again, and Settings shows
+  data usage per app.
+- Navigation: the on-screen navigation bar is off; the hardware keys do
+  Back, Home and Recents.
+- Audio: on a new install, ring and notifications start at a lower volume
+  (step 3 of 7 instead of 5). An existing install keeps its volume.
+- System: services such as the camera can no longer hang on binder
+  statistics, and timeouts for broadcasts and services are extended
+  correctly for apps that wait for the CPU, which avoids needless "isn't
+  responding" messages.
+- System: a reboot into recovery no longer hangs for 5 minutes at shutdown
+  and then starts Android instead; the screen no longer turns off during
+  the boot animation.
+- adb: USB adb keeps working after `adb root`, `adb tcpip` and other adbd
+  restarts, which used to break it until a reboot and corrupt memory.
+  `adb install` works again.
+
 ### 20261210 (10 December 2026)
 
 First release of LineageOS 24.0 (Android 17) for the tablet.

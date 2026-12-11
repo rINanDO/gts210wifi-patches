@@ -62,7 +62,8 @@ as is. Its installer fails on this tablet in several places:
   Play services is then missing, the Play Store doesn't start, and Google's
   setup wizard can't finish.
 
-`gts210wifi-mindthegapps-installer.zip` works around this. Copy it next to
+`gts210wifi-mindthegapps-installer.zip` works around this; every release
+from 20261211 on has it attached. Copy it next to
 a MindTheGapps zip on the tablet, for example in `/sdcard/ROMS`, and flash
 the installer zip in TWRP after the ROM, not the MindTheGapps zip. It takes
 the newest `MindTheGapps-*-arm-*.zip` in its own folder and:
@@ -114,7 +115,9 @@ patches/gts210wifi-patches/LOS-24.0/ota/publish-ota.py \
 ```
 
 The script creates the GitHub release `lineage-24.0-<date>` and uploads
-the zip. The release notes list the changelog entries of all builds since
+the zip, together with the MindTheGapps installer zip, which it builds with
+`make-mindthegapps-zip.sh` (`fsck.erofs.static` has to be built, see
+above). The release notes list the changelog entries of all builds since
 the previous release, grouped by topic (the word before the colon that
 starts each entry, like `Audio`), followed by an install note and the
 zip's sha256. A file `ota/notes/<date>.md` replaces the list for that
@@ -384,6 +387,9 @@ instead of with patches. They come with `repo sync` and need no
     media curve's -58 dB, so it can still wake you up.
   - The longer AudioFlinger standby time from earlier builds, a first
     attempt at the random volume, is gone: it didn't help.
+  - Ring and notifications start at step 3 of 7 instead of AOSP's 5,
+    which on the media curve was about 20 dB louder than media at its
+    default step.
 - **adb over USB** (`kernel/samsung/universal5433`): adbd only does
   asynchronous USB I/O, so the kernel's FunctionFS has AIO support
   backported from Linux 3.16. Two bugs in that backport hit every time adbd
@@ -395,3 +401,18 @@ instead of with patches. They come with `repo sync` and need no
     already exited, which corrupted memory ("BUG: Bad rss-counter state",
     "Bad page state" in the kernel log, and adbd crashing at its next
     start).
+- **Soft reboots with Google apps** (`device/samsung/gts2-common`):
+  system_server crashed with "OutOfMemoryError: During transaction with
+  Parcel size 0" a few minutes after boot. ART's concurrent copying GC
+  reserves twice `dalvik.vm.heapsize` of address space in every Java
+  process. With the 512m of the 4 GB phone heap profile that is 1 GB,
+  which left the 32-bit system_server about 200 MB of free address space,
+  in pieces of at most 29 MB, once Google apps were installed. Large binder
+  replies (the launcher's app list, package info) then couldn't grow their
+  Parcel. `dalvik.vm.heapsize` is now 256m: system_server has about 1 GB
+  free, with a largest free block of over 500 MB. Apps keep their 192 MB
+  growth limit.
+- **Navigation bar** (`device/samsung/gts2-common`): the tablet has
+  hardware Back, Home and Recents keys, so the on-screen navigation bar is
+  off. `qemu.hw.mainkeys=0` forced it on for the LineageOS 19.1 taskbar,
+  and LineageOS 24.0 can't switch it off at runtime.

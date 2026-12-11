@@ -10,9 +10,10 @@
 #    by topic, followed by an install note and the zip's sha256. A file
 #    notes/YYYYMMDD.md next to this script replaces the generated changes,
 #    as for the first release, which summarizes the whole port.
-# 2. Uploads the zip to it. When the release already has a zip with the
-#    same name but other contents (a second build of the same day), the old
-#    zip is replaced.
+# 2. Uploads the zip to it, with the MindTheGapps installer zip made by
+#    make-mindthegapps-zip.sh of the device tree. When the release already
+#    has a file with the same name but other contents (a second build of the
+#    same day, a changed installer), the old file is replaced.
 # 3. Adds the build to gts210wifi.json next to this script, commits that file
 #    and pushes it. The Updater on the phone reads it from GitHub through
 #    the updater_server_url overlay of the device tree.
@@ -29,6 +30,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,6 +43,11 @@ CHANGELOG = os.path.join(HERE, "..", "CHANGELOG.md")
 JSON_FILE = os.path.join(HERE, f"{DEVICE}.json")
 API = f"https://api.github.com/repos/{REPO}"
 UPLOADS = f"https://uploads.github.com/repos/{REPO}"
+# gts210wifi-patches sits in patches/ of the source tree
+MINDTHEGAPPS_ZIP = os.environ.get("MINDTHEGAPPS_ZIP_SCRIPT", os.path.join(
+    HERE, "..", "..", "..", "..",
+    "device", "samsung", "gts210wifi", "mindthegapps",
+    "make-mindthegapps-zip.sh"))
 
 
 def die(msg):
@@ -111,6 +118,14 @@ def upload_asset(token, rel, path, ctype="application/zip"):
             data=f, headers={"Content-Type": ctype,
                              "Content-Length": str(size)})
     print(f"Uploaded {name}")
+
+
+def installer_zips(outdir):
+    """Builds the MindTheGapps installer zip; returns its path in a list."""
+    if not os.path.exists(MINDTHEGAPPS_ZIP):
+        die(f"{MINDTHEGAPPS_ZIP} not found; set MINDTHEGAPPS_ZIP_SCRIPT")
+    return subprocess.run([MINDTHEGAPPS_ZIP, outdir], check=True,
+                          capture_output=True, text=True).stdout.split()
 
 
 def changelog_builds():
@@ -184,6 +199,15 @@ def release_notes(prev, changes, name, sha):
 **Install:** flash `{name}` in TWRP, or update in Settings → System → \
 System updates on a build that already gets OTA updates.
 
+**Google apps:** these builds come without them. To install them, copy \
+`{DEVICE}-mindthegapps-installer.zip` from this release next to \
+`MindTheGapps-17.0.0-arm-*.zip` (the 32-bit arm package) and flash the \
+installer in TWRP, not the MindTheGapps zip itself: the tablet's kernel \
+can't load Google Play services in the form MindTheGapps ships it, so the \
+installer turns it into a normal system app. A ROM update keeps the Google \
+apps; if they are gone after an update anyway, flash the installer zip \
+again.
+
 **sha256:** `{sha}`"""
 
 
@@ -248,6 +272,9 @@ def main():
         print("Dry run: would create/update the release, upload the zip and push "
               f"this entry to {os.path.relpath(JSON_FILE)}:")
         print(json.dumps(entry, indent=2))
+        with tempfile.TemporaryDirectory() as tmp:
+            zips = [os.path.basename(z) for z in installer_zips(tmp)]
+        print(f"Dry run: would also upload {', '.join(zips)}")
         return
 
     token = github_token()
@@ -263,6 +290,9 @@ def main():
         print(f"Release {tag} exists; updated its notes")
 
     upload_asset(token, rel, zpath)
+    with tempfile.TemporaryDirectory() as tmp:
+        for path in installer_zips(tmp):
+            upload_asset(token, rel, path)
 
     with open(JSON_FILE) as f:
         builds = json.load(f)
