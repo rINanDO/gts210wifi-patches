@@ -202,24 +202,37 @@ it back, grouped here by problem rather than by repository.
   /dev/null. These patches are the same as galaxys7-patches'
   `system_zygote`.
 - **Old kernel syscalls** (`bionic`, `art`, `external_perfetto`,
-  `frameworks_native`): `memfd_create` version checks, `MADV_WIPEONFORK` in
+  `frameworks_native`, `frameworks_base`, `system_vold`, `system_core`): `memfd_create` version checks, `MADV_WIPEONFORK` in
   `arc4random`, `renameat2` (`renameat()` is reverted to the old
   implementation) and `epoll_pwait2` (Linux 5.11; without a fallback
   `BLASTBufferQueue` can't release buffers). `Bitmap` keeps using ashmem
   instead of memfd, because memfd broke apps such as YouTube with "Could not
   copy bitmap to parcel blob". `libbinder` no longer aborts when it shrinks
-  its thread pool.
+  its thread pool. `FileUtils` copies in userspace when splicing from a
+  socket fails: kernels before 4.2 can't splice from a unix socket, so every
+  streamed `adb install` failed with "splice failed: EINVAL". After a
+  framework restart, vold also detaches the dead FUSE mount that kernels
+  before 4.x leave on `/storage/<volume>`; otherwise `/sdcard` gave
+  "Transport endpoint is not connected" to adb shell and native daemons.
+  init skips the zram `swapoff` at shutdown when the kernel has no zram
+  backing device support: on legacy kernels it can hang until the reboot
+  monitor forces the reboot after 5 minutes and drops the reboot target, so
+  `adb reboot recovery` booted Android.
 - **Old prebuilt blobs** (`bionic`): linker shim libraries
   (`LD_SHIM_LIBS`), ignoring library namespaces so vendor blobs can load
   system libraries, a per-process target SDK override, and the pre-Android 9
   mutex behaviour these blobs expect.
 - **No Treble, no vendor partition** (`system_linkerconfig`, `build_soong`,
-  `build_make`):
+  `build_make`, `frameworks_native`):
   - restores the non-Treble linker configuration;
   - fixes Soong's filesystem generator for vendor-only modules installed
     under `/system/vendor`;
   - fixes the OTA build writing `recovery-from-boot.p` to a path nothing
     reads, which made `otapackage` fail with `AssertionError`.
+  - keeps `libbinder`'s binder stats observer out of vendor executables:
+    without a vendor partition they load the system `libbinder`, and when
+    the observer picked vndservicemanager it waited forever, which could
+    hang every `/dev/vndbinder` client, such as the camera provider.
 - **Samsung boot image and kernel build** (`build_make`, `build_soong`,
   `system_tools_mkbootimg`, `prebuilts_build-tools`, `vendor_lineage`):
   - `dt.img` support in boot and recovery images (`mkbootimg --dt`);
@@ -276,6 +289,13 @@ it back, grouped here by problem rather than by repository.
   - missing `<algorithm>`/`<vector>` includes for the current libc++;
   - `link_type_error` downgraded to a warning;
   - fast reboot on legacy devices too;
+  - `AnrTimer` reads the process CPU times as 64-bit values: on 32-bit
+    Android the nanosecond counters wrapped after 4.3 s, so broadcast,
+    service and job timeouts were hardly extended for a process that was
+    waiting for a CPU;
+  - SystemUI only puts the screen back to sleep after a SystemUI restart
+    within the same boot, not after a reboot that started with the screen
+    off, which turned the screen off during the boot animation;
   - reverts of the SurfaceFlinger fuzzer removal and of SurfaceFlinger's
     string-free permission check (with a build fix for the latter).
 
@@ -313,3 +333,14 @@ instead of with patches. They come with `repo sync` and need no
     media curve's -58 dB, so it can still wake you up.
   - The longer AudioFlinger standby time from earlier builds, a first
     attempt at the random volume, is gone: it didn't help.
+- **adb over USB** (`kernel/samsung/universal5433`): adbd only does
+  asynchronous USB I/O, so the kernel's FunctionFS has AIO support
+  backported from Linux 3.16. Two bugs in that backport hit every time adbd
+  exits (`adb root`, `adb tcpip`, or any restart):
+  - Cancelled requests leaked a reference to their endpoint file, so the
+    kernel kept the old adb session open and the new adbd got "Device or
+    resource busy" opening USB: USB adb was gone until a reboot.
+  - Read data could be copied into the address space of an adbd that had
+    already exited, which corrupted memory ("BUG: Bad rss-counter state",
+    "Bad page state" in the kernel log, and adbd crashing at its next
+    start).
