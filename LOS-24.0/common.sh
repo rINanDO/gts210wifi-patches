@@ -17,6 +17,7 @@ PATCHED_REPOS=(
     "build/make                       android_build"
     "build/soong                      android_build_soong"
     "device/lineage/sepolicy          android_device_lineage_sepolicy"
+    "external/erofs-utils             android_external_erofs-utils"
     "external/perfetto                android_external_perfetto"
     "frameworks/av                    android_frameworks_av"
     "frameworks/base                  android_frameworks_base"

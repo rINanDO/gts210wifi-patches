@@ -43,6 +43,57 @@ Your build will be put (after many hours) in:
 
 `~/android/system/out/target/product/gts210wifi`
 
+## Google apps (MindTheGapps)
+
+`MindTheGapps-17.0.0-arm-*.zip` (the 32-bit arm package) can't be flashed
+as is. Its installer fails on this tablet in several places:
+
+- It first tests the zip with `unzip -t`, which the BusyBox unzip of TWRP
+  3.7.0 doesn't have, and then reports "Package is corrupted! Aborting"
+  although the zip is fine.
+- It looks for the system partition as `/dev/block/bootdevice/by-name/system`
+  or in a `recovery.fstab` with the device in the first column; the
+  tablet's is `SYSTEM`, and TWRP's fstab lists the mount point first
+  ("Could not mount /mnt/system"). It also reads `ro.bionic.arch`, which
+  TWRP doesn't set.
+- Google Play services (`com.google.android.gms`) comes as an APEX module,
+  `com.google.android.gmssystem`, whose payload is an EROFS image. The
+  3.10 kernel has no EROFS (it arrived in 4.19), so apexd can't mount it.
+  Play services is then missing, the Play Store doesn't start, and Google's
+  setup wizard can't finish.
+
+`gts210wifi-mindthegapps-installer.zip` works around this. Copy it next to
+a MindTheGapps zip on the tablet, for example in `/sdcard/ROMS`, and flash
+the installer zip in TWRP after the ROM, not the MindTheGapps zip. It takes
+the newest `MindTheGapps-*-arm-*.zip` in its own folder and:
+
+1. unpacks it on `/data` instead of `/tmp`;
+2. unpacks the Play services APEX with a static `fsck.erofs` (in the zip)
+   and installs Play services as a plain privileged system app in
+   `/system/product/priv-app/PrebuiltGmsCoreVic`, with the APEX's
+   permission files in `/system/product/etc`;
+3. runs MindTheGapps' own installer with six lines changed: no `unzip -t`,
+   the folder unpacked above instead of `/tmp`, `SYSTEM` as the system
+   partition, `arm` when `ro.bionic.arch` is empty, and cleaning up its
+   work folder. When a later MindTheGapps changes those lines, the zip
+   stops with "Unsupported MindTheGapps version" before it changes
+   anything.
+
+MindTheGapps' installer checks the free space on system itself and leaves
+out its large optional apps if they don't fit. The MindTheGapps zip itself
+isn't changed, so the installer zip works with later MindTheGapps releases
+as long as their installer keeps those lines. MindTheGapps' addon.d script
+keeps the Google apps across ROM updates; if they are gone after one, flash
+the installer zip again.
+
+To build the zip (`fsck.erofs.static` comes from `external_erofs-utils`
+0001; it isn't installable, so it is built by its output path):
+
+```
+m out/soong/.intermediates/external/erofs-utils/fsck.erofs.static/android_arm_armv8-a_cortex-a53/fsck.erofs.static
+device/samsung/gts210wifi/mindthegapps/make-mindthegapps-zip.sh <output-dir>
+```
+
 ## Publishing a build as an OTA update
 
 The Updater app in Settings → System → System updates reads its list of
