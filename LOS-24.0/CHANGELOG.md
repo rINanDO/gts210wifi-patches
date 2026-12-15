@@ -5,6 +5,16 @@ after its zip, `lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip`; the builds
 are on the [releases page](https://github.com/rINanDO/gts210wifi-patches/releases).
 How the port works and how to build it is in the [README](README.md).
 
+### 20261215 (15 December 2026)
+
+- Memory: the tablet no longer slows down after a few days of use. When
+  the compressed swap was full, background apps were never closed, so
+  the tablet kept re-reading app code from storage. Now, once less than
+  10 % of swap is free, apps in the background are closed first.
+- Memory: apps such as DevCheck show how much memory is really in use
+  instead of 100 %. The kernel now reports the memory that apps can still
+  get (`MemAvailable`).
+
 ### 20261211 (11 December 2026)
 
 - GApps: `gts210wifi-mindthegapps-installer.zip` is new in the release.
