@@ -5,6 +5,13 @@ after its zip, `lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip`; the builds
 are on the [releases page](https://github.com/rINanDO/gts210wifi-patches/releases).
 How the port works and how to build it is in the [README](README.md).
 
+### 20261220 (20 December 2026)
+
+- Charging: charging while the tablet is off works again. Plug in the
+  charger when the tablet is off and the battery animation appears; before,
+  the tablet kept restarting, or the charging icon stood still and the
+  animation never started.
+
 ### 20261215 (15 December 2026)
 
 - Memory: the tablet no longer slows down after a few days of use. When
