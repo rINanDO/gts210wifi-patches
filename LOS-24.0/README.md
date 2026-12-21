@@ -255,6 +255,14 @@ it back, grouped here by problem rather than by repository.
   and logs Rust panics to logcat, because `zygote_next`'s stderr goes to
   /dev/null. These patches are the same as galaxys7-patches'
   `system_zygote`.
+- **Leftover app zygotes** (`system_core` 0008): without cgroup v2,
+  `killProcessGroup()` only signals the process group. App zygotes, the
+  helper processes that apps such as Netflix use, stay in the zygote's
+  group, so each one was left behind until the next reboot when its app
+  closed. They are now signalled directly.
+- **Settings started at every battery percent** (`frameworks_base` 0022):
+  the battery level broadcast started the Settings process each time,
+  which ignores it unless the battery is charged.
 - **Old kernel syscalls** (`bionic`, `art`, `external_perfetto`,
   `frameworks_native`, `frameworks_base`, `system_vold`, `system_core`): `memfd_create` version checks, `MADV_WIPEONFORK` in
   `arc4random`, `renameat2` (`renameat()` is reverted to the old
