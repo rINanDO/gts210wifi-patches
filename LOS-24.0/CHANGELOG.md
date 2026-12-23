@@ -5,6 +5,17 @@ after its zip, `lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip`; the builds
 are on the [releases page](https://github.com/rINanDO/gts210wifi-patches/releases).
 How the port works and how to build it is in the [README](README.md).
 
+### 20261223 (23 December 2026)
+
+- Wi-Fi: Wi-Fi comes back by itself after the Wi-Fi chip crashes. Before,
+  it stayed off until you turned Wi-Fi off and on again.
+- Wi-Fi: the tablet reconnects to your network while the screen is off.
+  Before, it only looked for networks again once the screen was turned on.
+- Memory: helper processes of apps such as Netflix are closed with the
+  app. Before, each one stayed in memory until the next restart.
+- Battery: Settings no longer starts in the background at every battery
+  percent while charging.
+
 ### 20261220 (20 December 2026)
 
 - Charging: charging while the tablet is off works again. Plug in the

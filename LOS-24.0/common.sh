@@ -29,6 +29,7 @@ PATCHED_REPOS=(
     "packages/modules/Connectivity    android_packages_modules_Connectivity"
     "packages/modules/DnsResolver     android_packages_modules_DnsResolver"
     "packages/modules/NetworkStack    android_packages_modules_NetworkStack"
+    "packages/modules/Wifi            android_packages_modules_Wifi"
     "prebuilts/build-tools            android_prebuilts_build-tools"
     "system/bpf                       android_system_bpf"
     "system/core                      android_system_core"

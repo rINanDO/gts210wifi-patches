@@ -255,6 +255,17 @@ it back, grouped here by problem rather than by repository.
   and logs Rust panics to logcat, because `zygote_next`'s stderr goes to
   /dev/null. These patches are the same as galaxys7-patches'
   `system_zygote`.
+- **Wi-Fi driver hangs** (`packages_modules_Wifi` 0001): bcmdhd reports a
+  firmware crash, a command timeout or a lost PCIe link as a disconnect
+  with a reason code of 0x8000 or above. The Samsung Wi-Fi HAL is too old
+  to turn that into a subsystem restart, so Wi-Fi stayed down until it was
+  toggled by hand. The framework now restarts Wi-Fi itself on such a
+  reason, at most twice an hour. The kernel passes the reason on since a
+  Makefile typo (`DHDCFALGS`) is fixed, and builds the driver's scheduled
+  scan (`WL_SCHED_SCAN`), which Android needs for PNO, the scan that finds
+  saved networks while the screen is off. `gts2-common` sets the Wi-Fi
+  options in an overlay for the Wi-Fi module (`WifiOverlay`), because the
+  old overlays of `frameworks/base` no longer reach it.
 - **Leftover app zygotes** (`system_core` 0008): without cgroup v2,
   `killProcessGroup()` only signals the process group. App zygotes, the
   helper processes that apps such as Netflix use, stay in the zygote's
