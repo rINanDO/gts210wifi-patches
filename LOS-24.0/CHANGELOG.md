@@ -5,7 +5,7 @@ after its zip, `lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip`; the builds
 are on the [releases page](https://github.com/rINanDO/gts210wifi-patches/releases).
 How the port works and how to build it is in the [README](README.md).
 
-### Next build
+### 20261231 (31 December 2026)
 
 - Battery: apps in the background are frozen, so they no longer use the
   processor until you open them again.
