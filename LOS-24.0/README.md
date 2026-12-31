@@ -274,6 +274,26 @@ it back, grouped here by problem rather than by repository.
 - **Settings started at every battery percent** (`frameworks_base` 0022):
   the battery level broadcast started the Settings process each time,
   which ignores it unless the battery is charged.
+- **App freezer** (`frameworks_base` 0023, `system_core` 0009, plus
+  `kernel/samsung/universal5433` and `device/samsung/gts2-common`): Android
+  freezes cached apps so they use no CPU in the background, but only with
+  the cgroup v2 freezer, so it was off ("Freezer disabled"). The kernel has
+  the cgroup v1 freezer: `cgroups.json` no longer maps the freezer to
+  cgroup v2, and the framework freezes each app in its own
+  `/dev/freezer/pid_<N>` group. The kernel got three fixes for this:
+  system_server may move other apps' processes into a freezer group, a
+  frozen app dies at once when it is killed (otherwise the low-memory
+  killer can't free its memory), and binder can freeze a process
+  (`BINDER_FREEZE` and `BINDER_GET_FROZEN_INFO`, backported from Linux
+  5.11-5.13; without them ActivityManager turns the freezer off).
+- **Background start backoff** (`frameworks_base` 0024, 0025): when the
+  low-memory killer kills an app right after a background start, further
+  background starts are held off for 1, 2, 4, 8 and at most 15 minutes, so
+  a push service can't restart in a loop. During the wait the app gets no
+  background jobs and binds that would start it again are refused;
+  opening the app ends the wait. AOSP would only allow it on low-RAM
+  devices, so gts2-common turns it on with `ro.config.bg_start_backoff`.
+  The state is in `dumpsys activity settings`.
 - **Old kernel syscalls** (`bionic`, `art`, `external_perfetto`,
   `frameworks_native`, `frameworks_base`, `system_vold`, `system_core`): `memfd_create` version checks, `MADV_WIPEONFORK` in
   `arc4random`, `renameat2` (`renameat()` is reverted to the old
@@ -431,6 +451,11 @@ instead of with patches. They come with `repo sync` and need no
   Parcel. `dalvik.vm.heapsize` is now 256m: system_server has about 1 GB
   free, with a largest free block of over 500 MB. Apps keep their 192 MB
   growth limit.
+- **Flag storage** (`device/samsung/gts2-common`): there is no metadata
+  partition, so aconfigd never created the flag storage and apps read
+  every flag as its default. Settings then crashed on the language page.
+  A tmpfs is mounted on `/metadata` at early boot; the flag storage is
+  created again at every boot.
 - **Navigation bar** (`device/samsung/gts2-common`): the tablet has
   hardware Back, Home and Recents keys, so the on-screen navigation bar is
   off. `qemu.hw.mainkeys=0` forced it on for the LineageOS 19.1 taskbar,

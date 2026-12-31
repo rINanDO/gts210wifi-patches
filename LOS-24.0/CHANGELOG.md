@@ -5,6 +5,17 @@ after its zip, `lineage-24.0-<date>-UNOFFICIAL-gts210wifi.zip`; the builds
 are on the [releases page](https://github.com/rINanDO/gts210wifi-patches/releases).
 How the port works and how to build it is in the [README](README.md).
 
+### Next build
+
+- Battery: apps in the background are frozen, so they no longer use the
+  processor until you open them again.
+- Memory: an app that is closed for lack of memory right after it was
+  started in the background is not started in the background again for
+  a while (up to 15 minutes). Before, push services could restart over
+  and over.
+- Settings: the Language & region page opens again. Before, Settings
+  closed when you tried to change the language.
+
 ### 20261223 (23 December 2026)
 
 - Wi-Fi: Wi-Fi comes back by itself after the Wi-Fi chip crashes. Before,
